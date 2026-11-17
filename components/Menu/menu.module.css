@@ -1,0 +1,72 @@
+.menu {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 4fr 6fr;
+  /* La fila la define el alto de la caja negra (canvas, 16:9). El config se
+     iguala a ese alto por JS y desborda por dentro si hace falta. */
+  grid-template-rows: auto;
+  gap: 2rem;
+  padding: 0.5rem 2rem;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.config {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  /* JS fija min-height = alto del canvas. El contenido que sobrepasa ese alto
+     se ve creciendo la columna; la página aporta el scroll y el canvas queda
+     sticky arriba. */
+}
+
+.sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+/* La caja negra se queda pegada arriba (debajo del Toggle) mientras se
+   desplaza la columna de configuración con la página. El alto lo define la
+   propia caja (proporción 16:9), no esta celda. */
+.canvas {
+  grid-column: 2;
+  grid-row: 1;
+  position: sticky;
+  top: 0.5rem;
+  align-self: start;
+}
+
+/*
+ * Estado invertido (Toggle activado): la caja negra pasa a la izquierda (6fr)
+ * y la configuración a la derecha (4fr). La proporción 6fr/4fr se mantiene;
+ * solo cambia el lado. El canvas sigue siendo sticky en su nueva columna.
+ */
+.menu.swapped {
+  grid-template-columns: 6fr 4fr;
+}
+
+.menu.swapped .canvas {
+  grid-column: 1;
+}
+
+.menu.swapped .config {
+  grid-column: 2;
+}
+
+.menu button {
+  width: 100%;
+  background-color: black;
+  border-radius: 1.5rem;
+  height: 3rem;
+  color: white;
+}
+
+@media screen and (orientation: portrait) {
+  .menu {
+    display: none;
+  }
+}

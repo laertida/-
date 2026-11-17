@@ -1,0 +1,113 @@
+.slider {
+  display: flex;
+  flex-direction: column;
+  gap: 0rem;
+}
+
+.slider label {
+  text-align: left;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+/* Contenedor relativo de 1.5rem de alto (igual al diámetro del círculo) */
+.slider-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 1.5rem;
+  margin: 0.25rem 0;
+}
+
+/*
+ * El relleno (franja gris + barra negra) se dibuja como un background en
+ * línea sobre el propio <input> desde React (ver slider.tsx). Aquí la pista
+ * nativa se hace transparente para que ese fondo se vea. No usamos variables
+ * CSS ni calc() en la hoja porque el loader de Tailwind/Turbopack podría
+ * alterarlos; el degradado va totalmente resuelto en el estilo en línea.
+ */
+.slider input[type="range"] {
+  position: relative;
+  z-index: 2;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 1.5rem;
+  outline: none;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 999rem;
+  /* Un slider se arrastra horizontalmente; "none" entrega el gesto al input. */
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* --- WEBKIT (Safari iOS/escritorio, Chrome iOS/Android, Desktop) --- */
+.slider input[type="range"]::-webkit-slider-runnable-track {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 1.5rem;
+  border: 0;
+  background: transparent;
+}
+
+.slider input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background-color: #000000;
+  border: 0;
+  cursor: pointer;
+  /* La pista webkit ahora mide 1.5rem (igual que el pulgar): sin desplazar. */
+  margin-top: 0;
+  box-shadow: 0 0.0625rem 0.25rem rgba(0, 0, 0, 0.25);
+  transition: transform 0.12s ease;
+}
+
+.slider input[type="range"]:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+/* --- FIREFOX (Desktop y Mobile) --- */
+/* Pista transparente: el relleno lo aporta el background en línea del input. */
+.slider input[type="range"]::-moz-range-track {
+  width: 100%;
+  height: 1.5rem;
+  border: 0;
+  background: transparent;
+}
+
+.slider input[type="range"]::-moz-range-thumb {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background-color: #000000;
+  border: 0;
+  box-shadow: 0 0.0625rem 0.25rem rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.slider input[type="range"]:active::-moz-range-thumb {
+  transform: scale(1.12);
+}
+
+.slider input[type="range"]::-moz-focus-outer {
+  border: 0;
+}
+
+.slider .tag {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+.slider .tag p {
+  font-size: 1rem;
+  margin: 0;
+}

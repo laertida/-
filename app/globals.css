@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+body {
+  background-color: #eaeaea;
+  margin: 0;
+}
+
+h1 {
+  font-weight: 500;
+  font-size: 1rem;
+}

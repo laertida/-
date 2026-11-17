@@ -1,0 +1,41 @@
+.init-message {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+
+  h1 {
+    font-size: 2rem;
+  }
+  img {
+    transform-origin: center center;
+    will-change: transform;
+    animation: rotatePhone 2.5s ease-in-out infinite;
+    max-width: 60%;
+  }
+}
+
+@media screen and (orientation: landscape) {
+  .init-message {
+    display: none;
+  }
+}
+
+@keyframes rotatePhone {
+  0%,
+  15% {
+    /* Estado inicial de reposo */
+    transform: rotate(0deg);
+  }
+  45%,
+  65% {
+    /* Giro hacia la derecha (90 grados) con pausa */
+    transform: rotate(45deg);
+  }
+  95%,
+  100% {
+    /* Regreso a la posición inicial */
+    transform: rotate(0deg);
+  }
+}

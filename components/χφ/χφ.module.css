@@ -1,0 +1,14 @@
+/*
+ * La caja negra mantiene SIEMPRE proporción 16:9.
+ * - aspect-ratio fija la relación.
+ * - width = el menor entre el ancho de la columna (100%) y el ancho que daría
+ *   una caja 16:9 de 80vh de alto; así nunca es más ancha que su columna ni
+ *   más alta que la ventana disponible, y la proporción se respeta exacta.
+ * - margin-inline:auto la centra cuando la columna es más ancha que la caja.
+ */
+.χφ {
+  background-color: black;
+  aspect-ratio: 16 / 9;
+  width: min(100%, calc(80vh * 16 / 9));
+  margin-inline: auto;
+}

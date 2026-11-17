@@ -1,0 +1,28 @@
+/*
+ * El bloque de color (selectores + monito) ocupa el mismo alto que el canvas.
+ * El alto del canvas lo publica el Menu como la variable --canvas-height en la
+ * columna .config; si no estuviera disponible, cae a 80vh como respaldo.
+ * Antes el svg usaba height:80vh fijo, lo que hacía este bloque más alto que
+ * el canvas.
+ */
+.color {
+  display: grid;
+  grid-template-columns: 1fr 3fr 1fr;
+  height: var(--canvas-height, 80vh);
+  svg {
+    height: 100%;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    polyline {
+      cursor: pointer;
+      stroke-miterlimit: 10;
+      stroke-linecap: round;
+      stroke-width: 15px;
+    }
+    polyline:hover {
+      opacity: 40%;
+    }
+  }
+}
