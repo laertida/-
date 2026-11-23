@@ -1,12 +1,18 @@
 "use client";
 
-import { useContext, useEffect, useRef } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { SelectionContext, type SelectionType } from "@context/selection.context";
-import type { MainToWorker, RenderConfig } from "@workers/pose.types";
+import type {
+  CapturePhase,
+  MainToWorker,
+  RenderConfig,
+  WorkerToMain,
+} from "@workers/pose.types";
 import styles from "./χφ.module.css";
 
 const toRenderConfig = (s: SelectionType): RenderConfig => ({
   fps: s.fps,
+  time: s.time,
   thickness: s.thickness,
   background: s.background,
   colors: {
@@ -30,12 +36,28 @@ const wsUrl = () =>
   process.env.NEXT_PUBLIC_POSE_WS_URL ??
   `ws://${window.location.hostname}:8080`;
 
+const FILE_NAME = () => `chronofotografia-${Date.now()}.png`;
+
+const download = (blob: Blob) => {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = FILE_NAME();
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
 export const χφ = () => {
   const { selection } = useContext(SelectionContext);
   const hostRef = useRef<HTMLDivElement>(null);
   const workerRef = useRef<Worker | null>(null);
   const selectionRef = useRef(selection);
   const running = selection.running;
+
+  // Estado de la captura, informado por el worker.
+  const [phase, setPhase] = useState<CapturePhase>("idle");
+  const [remaining, setRemaining] = useState(0);
+  const [png, setPng] = useState<Blob | null>(null);
 
   // Última selección disponible para el efecto que crea el worker.
   useEffect(() => {
@@ -66,6 +88,22 @@ export const χφ = () => {
       { type: "module" },
     );
     workerRef.current = worker;
+
+    worker.onmessage = (event: MessageEvent<WorkerToMain>) => {
+      const msg = event.data;
+      switch (msg.type) {
+        case "phase":
+          setPhase(msg.phase);
+          if (msg.phase !== "done") setPng(null);
+          break;
+        case "progress":
+          setRemaining(msg.remaining);
+          break;
+        case "png":
+          setPng(msg.blob);
+          break;
+      }
+    };
 
     const post = (msg: MainToWorker, transfer: Transferable[] = []) =>
       worker.postMessage(msg, transfer);
@@ -100,6 +138,13 @@ export const χφ = () => {
     };
   }, []);
 
+  // CORRER inicia la cuenta regresiva y la captura; VOLVER las cancela.
+  useEffect(() => {
+    workerRef.current?.postMessage({
+      type: running ? "start" : "cancel",
+    } satisfies MainToWorker);
+  }, [running]);
+
   // Los sliders y colores se reflejan en vivo en el worker.
   useEffect(() => {
     workerRef.current?.postMessage({
@@ -108,9 +153,41 @@ export const χφ = () => {
     } satisfies MainToWorker);
   }, [selection]);
 
+  const save = () => {
+    if (png) download(png);
+  };
+
+  // Menú nativo de compartir (requiere HTTPS); si no hay, se descarga.
+  const share = async () => {
+    if (!png) return;
+    const file = new File([png], FILE_NAME(), { type: "image/png" });
+    if (!navigator.canShare?.({ files: [file] })) {
+      download(png);
+      return;
+    }
+    try {
+      await navigator.share({ files: [file], title: "Chronofotografía" });
+    } catch (e) {
+      // AbortError: el usuario cerró el menú. Otro error: se descarga.
+      if (!(e instanceof DOMException && e.name === "AbortError")) download(png);
+    }
+  };
+
   return (
     <div className={styles["χφ"]} ref={hostRef}>
-      {!running && <h2>χφ</h2>}
+      {phase === "capturing" && (
+        <p className={styles.rec}>● {Math.ceil(remaining)} s</p>
+      )}
+      {phase === "done" && png && (
+        <div className={styles.actions}>
+          <button className={styles.btn} onClick={save}>
+            GUARDAR PNG
+          </button>
+          <button className={styles.btn} onClick={share}>
+            COMPARTIR
+          </button>
+        </div>
+      )}
     </div>
   );
 };

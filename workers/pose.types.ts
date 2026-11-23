@@ -38,7 +38,8 @@ export type ColorKey = BodyPart;
 
 // Lo que el worker necesita saber de SelectionContext para dibujar.
 export type RenderConfig = {
-  fps: number;
+  fps: number; // fotogramas por segundo (vista en vivo y captura)
+  time: number; // segundos que dura la captura
   thickness: number; // px CSS
   background: string;
   colors: Record<ColorKey, string>;
@@ -56,4 +57,18 @@ export type MainToWorker =
       config: RenderConfig;
     }
   | { type: "resize"; width: number; height: number; dpr: number }
-  | { type: "config"; config: RenderConfig };
+  | { type: "config"; config: RenderConfig }
+  // Inicia cuenta regresiva + captura.
+  | { type: "start" }
+  // Cancela y vuelve a la vista en vivo.
+  | { type: "cancel" };
+
+// idle: vista en vivo | countdown: cuenta regresiva | capturing: apilando
+// fotogramas | done: composición terminada.
+export type CapturePhase = "idle" | "countdown" | "capturing" | "done";
+
+// Worker -> hilo principal
+export type WorkerToMain =
+  | { type: "phase"; phase: CapturePhase }
+  | { type: "progress"; remaining: number } // segundos que faltan
+  | { type: "png"; blob: Blob }; // composición final, lista para guardar

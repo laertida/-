@@ -13,3 +13,36 @@
   margin-inline: auto;
   position: relative; /* el canvas del worker se superpone */
 }
+
+/* Indicadores sobre el canvas. No forman parte de la imagen exportada. */
+.rec {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.75rem;
+  z-index: 1;
+  margin: 0;
+  color: white;
+  font-size: 0.875rem;
+  text-shadow: 0 0 4px black;
+}
+
+.actions {
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.75rem;
+}
+
+/* .actions .btn gana en especificidad a ".menu button" (menu.module.css). */
+.actions .btn {
+  width: auto;
+  height: 2.5rem;
+  padding: 0 1.25rem;
+  border-radius: 1.25rem;
+  background: white;
+  color: black;
+  font-size: 0.875rem;
+}
