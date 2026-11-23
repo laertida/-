@@ -65,8 +65,55 @@
   color: white;
 }
 
+/*
+ * Modo correr: solo el canvas, a pantalla completa y con proporción 16:9
+ * (letterbox negro). La config se oculta pero sigue montada
+ * para conservar su estado.
+ */
+.menu.running {
+  display: block;
+  padding: 0;
+}
+
+.menu.running .config {
+  display: none;
+}
+
+.menu.running .canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: black;
+  display: grid;
+  place-items: center;
+}
+
+.menu.running .canvas > * {
+  width: min(100vw, calc(100dvh * 16 / 9));
+}
+
+.menu .exit {
+  position: fixed;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 20;
+  width: auto;
+  height: 2rem;
+  padding: 0 1rem;
+  border-radius: 1rem;
+  font-size: 0.75rem;
+  opacity: 0.6;
+}
+
+.menu .exit:hover {
+  opacity: 1;
+}
+
+/* En vertical no se muestra nada (ni en modo correr): solo el mensaje de
+   "gira tu teléfono". Incluye .running para igualar su especificidad. */
 @media screen and (orientation: portrait) {
-  .menu {
+  .menu,
+  .menu.running {
     display: none;
   }
 }

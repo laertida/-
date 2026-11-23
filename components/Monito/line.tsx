@@ -1,11 +1,11 @@
 "use client";
 import { useContext } from "react";
-import { SelectionContext } from "@context/selection.context";
+import { SelectionContext, type BodyPart } from "@context/selection.context";
 
 type LineProps = {
   points: Array<number | string>;
   stroke: string;
-  name: string;
+  name: BodyPart;
   strokeWidth: number;
 };
 

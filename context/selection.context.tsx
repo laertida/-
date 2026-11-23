@@ -8,21 +8,36 @@ import {
 } from "react";
 
 
+// Partes del cuerpo con color propio. Fuente única: SelectionType, Line,
+// Monito y el worker derivan de aquí.
+export type BodyPart =
+  | "eyes"
+  | "trunk"
+  | "rightBicep"
+  | "rightForearm"
+  | "rightThigh"
+  | "rightShin"
+  | "leftBicep"
+  | "leftForearm"
+  | "leftThigh"
+  | "leftShin";
+
 export type SelectionType = {
   fps: number;
   time: number;
   thickness: number;
-  selected: "none" | "eyes" | "trunk" | "rightBicep" | "rightForearm" | "rightTigh" | "rightShin" | "rightBicep" | "leftForearm" | "leftTigh" | "leftShin"; 
+  running: boolean;
+  selected: BodyPart | "background";
   background: string; 
   eyes: string;
   trunk: string;
   rightBicep: string;
   rightForearm: string;
-  rightTigh: string;
+  rightThigh: string;
   rightShin: string;
   leftBicep: string;
   leftForearm: string;
-  leftTigh: string;
+  leftThigh: string;
   leftShin: string;
 }
 
@@ -34,9 +49,10 @@ export type SelectionContextType={
 export const defaultSelection: SelectionType = {
   fps: 10,
   time: 10,
-  selected: "none",
+  selected: "trunk",
   thickness: 10,
-  background: "black",
+  running: false,
+  background: "#333333",
   eyes: "black",
   trunk: "black",
   rightBicep: "black",

@@ -21,7 +21,8 @@
     "paths": {
       "@/*": ["./*"],
       "@components": ["./components/index.ts"],
-      "@context/*":["./context/*"]
+      "@context/*":["./context/*"],
+      "@workers/*": ["./workers/*"]
     }
   },
   "include": [

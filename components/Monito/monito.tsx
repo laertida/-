@@ -1,18 +1,18 @@
 "use client";
 import { useContext } from "react";
-import { SelectionContext } from "@context/selection.context";
+import { SelectionContext, type BodyPart } from "@context/selection.context";
 import { Line } from "./line";
 import { Circle } from "./circle";
 
 export const Monito = () => {
-  const lines = {
+  const lines: Record<BodyPart, number[]> = {
     "eyes": [116.27, 13.76, 153.59, 7.85, 171.15, 26.75, 190.91, 7.85, 228.23, 13.76],
     "trunk": [
       265.54, 127.11, 241.34, 436.32, 109.59, 436.32, 80.83, 127.11, 265.54,
       127.11,
     ],
-    "rightBicep": [45.67, 267.3, 41.83, 282.6, 10, 412.4], // brazo derecho 
-    "rightForearm": [80.83, 127.11, 45.67, 267.3], // antebrazo derecho
+    "rightBicep": [80.83, 127.11, 45.67, 267.3], // antebrazo derecho
+    "rightForearm": [45.67, 267.3, 41.83, 282.6, 10, 412.4], // brazo derecho 
     "rightThigh": [109.59, 436.32, 100.14, 667.94, 100.14, 674.41], //fémur derecho 
     "rightShin": [100.14, 674.41, 100.14, 882.88], // tibia derecha 
     "leftBicep": [301.69, 269.62, 265.54, 127.11], // brazo izquierdo 
@@ -42,7 +42,7 @@ export const Monito = () => {
   return (
     <svg viewBox="0 0 346.78 893.37">
       {
-        Object.keys(lines).map((key, index)=>{
+        (Object.keys(lines) as BodyPart[]).map((key)=>{
           return <Line key={key} name={key} points={lines[key]} stroke={selection[key]} strokeWidth={selection.thickness}/>
         })
       }

@@ -1,5 +1,5 @@
 "use client";
-import { useContext, useLayoutEffect, useRef } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef } from "react";
 import { SelectionContext } from "@context/selection.context";
 import styles from "./menu.module.css";
 import { Background, Config, Slider, χφ } from "@components";
@@ -11,6 +11,10 @@ type MenuProps = {
 };
 
 export const Menu = ({ swapped }: MenuProps) => {
+  const { selection, setSelection } = useContext(SelectionContext);
+  const running = selection.running;
+  const setRunning = (value: boolean) =>
+    setSelection((prev) => ({ ...prev, running: value }));
   const configRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   // Guarda la posición horizontal previa de cada columna para la técnica FLIP.
@@ -53,6 +57,13 @@ export const Menu = ({ swapped }: MenuProps) => {
     const canvas = canvasRef.current;
     if (!config || !canvas) return;
 
+    // Con el canvas a pantalla completa la config está oculta (rect = 0):
+    // se descarta la posición previa para no animar desde valores falsos.
+    if (running) {
+      prev.current = { config: null, canvas: null };
+      return;
+    }
+
     const nowConfig = config.getBoundingClientRect().left;
     const nowCanvas = canvas.getBoundingClientRect().left;
     const before = prev.current;
@@ -78,14 +89,26 @@ export const Menu = ({ swapped }: MenuProps) => {
     animate(canvas, before.canvas, nowCanvas);
 
     prev.current = { config: nowConfig, canvas: nowCanvas };
-  }, [swapped]);
+  }, [swapped, running]);
 
-  const { selection, setSelection } = useContext(SelectionContext);
+  // Esc vuelve al menú mientras se corre.
+  useEffect(() => {
+    if (!running) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setRunning(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running]);
+
   const setField = (field: NumericField) => (value: number) =>
     setSelection((prev) => ({ ...prev, [field]: value }));
 
   return (
-    <section className={`${styles.menu} ${swapped ? styles.swapped : ""}`}>
+    <section
+      className={`${styles.menu} ${swapped ? styles.swapped : ""} ${running ? styles.running : ""}`}
+    >
       <div className={styles.config} ref={configRef}>
         <Config />
         <div className={styles.sliders}>
@@ -111,13 +134,18 @@ export const Menu = ({ swapped }: MenuProps) => {
             value={selection.thickness}
             onChange={setField("thickness")}
           />
-          <button>CORRER</button>
+          <button onClick={() => setRunning(true)}>CORRER</button>
         </div>
         
       </div>
       <div className={styles.canvas} ref={canvasRef}>
         <χφ />
       </div>
+      {running && (
+        <button className={styles.exit} onClick={() => setRunning(false)}>
+          VOLVER
+        </button>
+      )}
     </section>
   );
 };
