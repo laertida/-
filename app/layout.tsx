@@ -1,3 +1,4 @@
+import { SelectionProvider } from "@context/selection.context";
 import type { Metadata } from "next";
 import { Atkinson_Hyperlegible_Mono } from "next/font/google";
 import "./globals.css";
@@ -16,7 +17,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>chrono-viewer</title>
       </head>
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        <SelectionProvider>
+          {children}
+        </SelectionProvider>
+      </body>
     </html>
   );
 }

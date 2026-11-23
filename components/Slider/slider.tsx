@@ -1,35 +1,24 @@
 "use client";
 
 import styles from "./slider.module.css";
-import { useState, type CSSProperties } from "react";
+import { type ChangeEvent, type CSSProperties } from "react";
 
-export const Slider = ({ name, min, max, initial, onChange }) => {
-  const numMin = Number(min);
-  const numMax = Number(max);
-  const [value, setValue] = useState(Number(initial));
+type SliderProps = {
+  name: string;
+  min: number;
+  max: number;
+  value: number;
+  onChange: (value: number) => void;
+};
 
-  const fraction = Math.min(
-    1,
-    Math.max(0, (value - numMin) / (numMax - numMin)),
-  );
+export const Slider = ({ name, min, max, value, onChange }: SliderProps) => {
+  const fraction = Math.min(1, Math.max(0, (value - min) / (max - min)));
 
-  // Fin de la barra negra alineado con el CENTRO del pulgar (ancho 1.5rem):
-  // medio pulgar (0.75rem) + fracción * recorrido útil (100% - 1.5rem).
   const fillEnd = `calc(0.75rem + ${fraction} * (100% - 1.5rem))`;
-
-  // El relleno se pinta como un background COMPLETAMENTE resuelto en JS y
-  // aplicado en línea sobre el input. No depende de variables CSS ni de
-  // calc() en la hoja de estilos, así que ni CSS Modules ni el loader de
-  // Tailwind/Turbopack pueden alterarlo. Es la franja gris + barra negra;
-  // la pista nativa es transparente para que este fondo se vea.
   const trackBackground = `linear-gradient(to right, #000000 ${fillEnd}, #dcdcdc ${fillEnd}) center / 100% 0.75rem no-repeat`;
 
-  const handleChange = (e) => {
-    const newValue = Number(e.target.value);
-    setValue(newValue);
-    if (onChange) {
-      onChange(newValue);
-    }
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+    onChange(Number(e.target.value));
   };
 
   return (
@@ -41,8 +30,8 @@ export const Slider = ({ name, min, max, initial, onChange }) => {
           type="range"
           id={name}
           name={name}
-          min={numMin}
-          max={numMax}
+          min={min}
+          max={max}
           step="1"
           value={value}
           onChange={handleChange}

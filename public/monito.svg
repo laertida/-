@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg id="Capa_1" data-name="Capa 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 346.78 893.37">
+<svg id="Capa_1" data-name="Capa 1" xmlns="http://www.w3.org/2000/svg" viewBox="">
   <defs>
     <style>
       .cls-1 {
@@ -49,11 +49,11 @@
   <line class="cls-1" />
   <line class="cls-1" />
   <polyline class="cls-1" points=""/>
-  <polygon class="cls-1" points="265.54 127.11 241.34 436.32 109.59 436.32 80.83 127.11 265.54 127.11"/>
+  <polygon class="cls-1" points=""/>
   <line class="cls-1" />
-  <line class="cls-1" [267.52, 667.94, 267.73,674.4"/>
-  <line class="cls-1" [241.34, 436.32, 267.52,667.94"/>
-  <line class="cls-1" [100.14, 674.41, 100.14,882.88"/>
-  <polyline class="cls-1" points="109.59 436.32 100.14 667.94 100.14 674.41"/>
+  <line class="cls-1" />
+  <line class="cls-1" />
+  <line class="cls-1"/>
+  <polyline class="cls-1"/>
   
 </svg>

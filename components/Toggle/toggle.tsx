@@ -1,6 +1,11 @@
 import styles from "./toggle.module.css";
 
-export const Toggle = ({ checked, onChange }) => {
+type ToggleProps = {
+  checked: boolean;
+  onChange?: (checked: boolean) => void;
+};
+
+export const Toggle = ({ checked, onChange }: ToggleProps) => {
   return (
     <div className={styles.toggle}>
       <label aria-label="Cambiar de lado">

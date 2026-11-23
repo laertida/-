@@ -20,7 +20,8 @@
     ],
     "paths": {
       "@/*": ["./*"],
-      "@components": ["./components/index.ts"]
+      "@components": ["./components/index.ts"],
+      "@context/*":["./context/*"]
     }
   },
   "include": [

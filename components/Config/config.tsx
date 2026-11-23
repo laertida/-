@@ -21,10 +21,10 @@ export const Config = () => {
   ];
 
   return (
-    <element className={styles.color}>
+    <div className={styles.color}>
       <ColorSelector key="gray" colors={grayScale} />
       <Monito />
       <ColorSelector key="color" colors={colorScale} />
-    </element>
+    </div>
   );
 };

@@ -1,14 +1,23 @@
 "use client";
-
-import { useLayoutEffect, useRef } from "react";
+import { useContext, useLayoutEffect, useRef } from "react";
+import { SelectionContext } from "@context/selection.context";
 import styles from "./menu.module.css";
-import { Config, Slider, χφ } from "@components";
+import { Background, Config, Slider, χφ } from "@components";
 
-export const Menu = ({ swapped }) => {
-  const configRef = useRef(null);
-  const canvasRef = useRef(null);
+type NumericField = "fps" | "time" | "thickness";
+
+type MenuProps = {
+  swapped: boolean;
+};
+
+export const Menu = ({ swapped }: MenuProps) => {
+  const configRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
   // Guarda la posición horizontal previa de cada columna para la técnica FLIP.
-  const prev = useRef({ config: null, canvas: null });
+  const prev = useRef<{ config: number | null; canvas: number | null }>({
+    config: null,
+    canvas: null,
+  });
 
   // Expone el alto del canvas (caja negra 16:9) como variable CSS en la
   // columna de configuración. Así el bloque de color (.color) puede ocupar
@@ -48,7 +57,11 @@ export const Menu = ({ swapped }) => {
     const nowCanvas = canvas.getBoundingClientRect().left;
     const before = prev.current;
 
-    const animate = (el, fromLeft, toLeft) => {
+    const animate = (
+      el: HTMLElement,
+      fromLeft: number | null,
+      toLeft: number,
+    ) => {
       if (fromLeft == null) return;
       const delta = fromLeft - toLeft;
       if (!delta) return;
@@ -67,28 +80,40 @@ export const Menu = ({ swapped }) => {
     prev.current = { config: nowConfig, canvas: nowCanvas };
   }, [swapped]);
 
+  const { selection, setSelection } = useContext(SelectionContext);
+  const setField = (field: NumericField) => (value: number) =>
+    setSelection((prev) => ({ ...prev, [field]: value }));
+
   return (
     <section className={`${styles.menu} ${swapped ? styles.swapped : ""}`}>
       <div className={styles.config} ref={configRef}>
         <Config />
         <div className={styles.sliders}>
-          <Slider key="fps" name="FPS" min="1" max="24" initial={10} />
+          <Background />
           <Slider
-            key="time"
-            name="TIEMPO (SEG)"
-            min="1"
-            max="60"
-            initial={10}
+            name="FPS"
+            min={1}
+            max={24}
+            value={selection.fps}
+            onChange={setField("fps")}
           />
           <Slider
-            key="thicks"
+            name="TIEMPO (SEG)"
+            min={1}
+            max={60}
+            value={selection.time}
+            onChange={setField("time")}
+          />
+          <Slider
             name="GROSOR DE LÍNEA"
-            min="1"
-            max="10"
-            initial={5}
+            min={10}
+            max={50}
+            value={selection.thickness}
+            onChange={setField("thickness")}
           />
           <button>CORRER</button>
         </div>
+        
       </div>
       <div className={styles.canvas} ref={canvasRef}>
         <χφ />

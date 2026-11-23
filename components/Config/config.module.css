@@ -19,7 +19,6 @@
       cursor: pointer;
       stroke-miterlimit: 10;
       stroke-linecap: round;
-      stroke-width: 15px;
     }
     polyline:hover {
       opacity: 40%;

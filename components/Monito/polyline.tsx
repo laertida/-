@@ -1,6 +1,11 @@
 "use client";
 
-export const Polyline = ({ points, stroke }) => {
+type PolylineProps = {
+  points: Array<number | string>;
+  stroke: string;
+};
+
+export const Polyline = ({ points, stroke }: PolylineProps) => {
   return (
     <polyline
       points={points.join(" ")}

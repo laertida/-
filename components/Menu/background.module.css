@@ -1,0 +1,19 @@
+.background {
+  display: grid;
+  grid-template-columns: 4fr 1fr;
+}
+
+.background p {
+  text-align: left;
+  align-content: center;
+}
+.background .selector {
+  width: calc(100% - 2px);
+  height: calc(2.3rem - 4px);
+  cursor: pointer; 
+  border: 2px solid white; 
+  &:active{
+    padding: 2px;
+    border: 2px solid black; 
+  }
+}

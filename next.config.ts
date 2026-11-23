@@ -2,12 +2,13 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // Export estático: no es compatible con cacheComponents (PPR) ni con
+  // partialPrefetching, que depende de él.
+  output: "export",
   experimental: {
     agentFeedback: true,
   },
-  cacheComponents: true,
   allowedDevOrigins: ["192.168.1.148"],
-  partialPrefetching: true,
   turbopack: {
     rules: {
       // Only run Tailwind's loader on the global stylesheet. Applying it to
