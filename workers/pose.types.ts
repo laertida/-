@@ -71,4 +71,7 @@ export type CapturePhase = "idle" | "countdown" | "capturing" | "done";
 export type WorkerToMain =
   | { type: "phase"; phase: CapturePhase }
   | { type: "progress"; remaining: number } // segundos que faltan
-  | { type: "png"; blob: Blob }; // composición final, lista para guardar
+  | { type: "png"; blob: Blob } // composición final, lista para guardar
+  // Video MP4 de la captura. blob = null si el navegador no puede codificar
+  // H.264 (WebCodecs) o falló la codificación.
+  | { type: "video"; blob: Blob | null };

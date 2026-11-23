@@ -36,15 +36,32 @@ const wsUrl = () =>
   process.env.NEXT_PUBLIC_POSE_WS_URL ??
   `ws://${window.location.hostname}:8080`;
 
-const FILE_NAME = () => `chronofotografia-${Date.now()}.png`;
+const fileName = (ext: "png" | "mp4") => `chronofotografia-${Date.now()}.${ext}`;
 
-const download = (blob: Blob) => {
+const download = (blob: Blob, ext: "png" | "mp4") => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = FILE_NAME();
+  a.download = fileName(ext);
   a.click();
   URL.revokeObjectURL(url);
+};
+
+// Menú nativo de compartir (requiere HTTPS); si no hay, se descarga.
+const shareFile = async (blob: Blob, ext: "png" | "mp4") => {
+  const file = new File([blob], fileName(ext), { type: blob.type });
+  if (!navigator.canShare?.({ files: [file] })) {
+    download(blob, ext);
+    return;
+  }
+  try {
+    await navigator.share({ files: [file], title: "Chronofotografía" });
+  } catch (e) {
+    // AbortError: el usuario cerró el menú. Otro error: se descarga.
+    if (!(e instanceof DOMException && e.name === "AbortError")) {
+      download(blob, ext);
+    }
+  }
 };
 
 export const χφ = () => {
@@ -58,6 +75,8 @@ export const χφ = () => {
   const [phase, setPhase] = useState<CapturePhase>("idle");
   const [remaining, setRemaining] = useState(0);
   const [png, setPng] = useState<Blob | null>(null);
+  // undefined: codificando | null: no disponible | Blob: listo.
+  const [video, setVideo] = useState<Blob | null | undefined>(undefined);
 
   // Última selección disponible para el efecto que crea el worker.
   useEffect(() => {
@@ -94,13 +113,19 @@ export const χφ = () => {
       switch (msg.type) {
         case "phase":
           setPhase(msg.phase);
-          if (msg.phase !== "done") setPng(null);
+          if (msg.phase !== "done") {
+            setPng(null);
+            setVideo(undefined);
+          }
           break;
         case "progress":
           setRemaining(msg.remaining);
           break;
         case "png":
           setPng(msg.blob);
+          break;
+        case "video":
+          setVideo(msg.blob);
           break;
       }
     };
@@ -153,25 +178,7 @@ export const χφ = () => {
     } satisfies MainToWorker);
   }, [selection]);
 
-  const save = () => {
-    if (png) download(png);
-  };
-
-  // Menú nativo de compartir (requiere HTTPS); si no hay, se descarga.
-  const share = async () => {
-    if (!png) return;
-    const file = new File([png], FILE_NAME(), { type: "image/png" });
-    if (!navigator.canShare?.({ files: [file] })) {
-      download(png);
-      return;
-    }
-    try {
-      await navigator.share({ files: [file], title: "Chronofotografía" });
-    } catch (e) {
-      // AbortError: el usuario cerró el menú. Otro error: se descarga.
-      if (!(e instanceof DOMException && e.name === "AbortError")) download(png);
-    }
-  };
+  const canShare = typeof navigator !== "undefined" && "canShare" in navigator;
 
   return (
     <div className={styles["χφ"]} ref={hostRef}>
@@ -180,12 +187,27 @@ export const χφ = () => {
       )}
       {phase === "done" && png && (
         <div className={styles.actions}>
-          <button className={styles.btn} onClick={save}>
+          <button className={styles.btn} onClick={() => download(png, "png")}>
             GUARDAR PNG
           </button>
-          <button className={styles.btn} onClick={share}>
-            COMPARTIR
-          </button>
+          {video && (
+            <button className={styles.btn} onClick={() => download(video, "mp4")}>
+              GUARDAR MP4
+            </button>
+          )}
+          {canShare && (
+            <button className={styles.btn} onClick={() => shareFile(png, "png")}>
+              COMPARTIR PNG
+            </button>
+          )}
+          {canShare && video && (
+            <button className={styles.btn} onClick={() => shareFile(video, "mp4")}>
+              COMPARTIR MP4
+            </button>
+          )}
+          {video === undefined && (
+            <span className={styles.status}>Preparando video…</span>
+          )}
         </div>
       )}
     </div>

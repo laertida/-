@@ -33,7 +33,17 @@
   z-index: 1;
   transform: translateX(-50%);
   display: flex;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  width: 90%;
+}
+
+.status {
+  color: white;
+  font-size: 0.75rem;
+  text-shadow: 0 0 4px black;
 }
 
 /* .actions .btn gana en especificidad a ".menu button" (menu.module.css). */

@@ -1,7 +1,15 @@
 // Worker: recibe los puntos por WebSocket, los dibuja en vivo y, al recibir
 // "start", hace la cronofotografía: cuenta regresiva y luego apila un
 // fotograma cada 1/fps segundos durante `time` segundos, todos con la misma
-// opacidad. Todo ocurre fuera del hilo principal, sobre un OffscreenCanvas.
+// opacidad. En paralelo codifica un MP4 (WebCodecs + Mediabunny). Todo ocurre fuera del hilo principal, sobre un OffscreenCanvas.
+import {
+  BufferTarget,
+  CanvasSource,
+  Mp4OutputFormat,
+  Output,
+  QUALITY_HIGH,
+  getFirstEncodableVideoCodec,
+} from "mediabunny";
 import type {
   CapturePhase,
   ColorKey,
@@ -26,6 +34,11 @@ const COUNTDOWN_MS = 3000;
 // independiente del tamaño de pantalla, así rotar o redimensionar no la borra.
 const ACC_W = 1280;
 const ACC_H = 720;
+// El MP4 siempre sale a 30 fps (redes sociales rechazan o recomprimen mal los
+// videos de pocos fps): cada fotograma capturado se repite las veces que haga
+// falta. Al final se mantiene la composición terminada unos segundos.
+const VIDEO_FPS = 30;
+const VIDEO_HOLD_S = 2;
 
 // Segmentos: [parte con color, punto origen, punto destino].
 const SEGMENTS: Array<[ColorKey, KeypointName, KeypointName]> = [
@@ -66,8 +79,17 @@ let phaseStart = 0;
 let captureStart = 0;
 let frame = 0;
 let total = 0;
+let captureFps = 10; // fps congelado al empezar la captura
 let interval = 100;
 let loopTimer: ReturnType<typeof setTimeout> | undefined;
+
+// Video. `session` invalida trabajos asíncronos de capturas canceladas.
+let session = 0;
+let videoOutput: Output | null = null;
+let videoSource: CanvasSource | null = null;
+let videoTarget: BufferTarget | null = null;
+let videoPending: Promise<void>[] = [];
+let videoFailed = false;
 
 scope.onmessage = (event) => {
   const msg = event.data;
@@ -76,6 +98,8 @@ scope.onmessage = (event) => {
       canvas = msg.canvas;
       g = canvas.getContext("2d");
       config = msg.config;
+      acc = new OffscreenCanvas(ACC_W, ACC_H);
+      accCtx = acc.getContext("2d");
       resize(msg.width, msg.height, msg.dpr);
       connect(msg.url);
       tick();
@@ -88,11 +112,15 @@ scope.onmessage = (event) => {
       break;
     case "start":
       if (phase === "idle") {
+        session++;
+        void prepareVideo(session); // durante los 3 s de cuenta regresiva
         setPhase("countdown");
         wake();
       }
       break;
     case "cancel":
+      session++;
+      void discardVideo();
       setPhase("idle");
       wake();
       break;
@@ -162,7 +190,8 @@ function tick() {
       break;
     }
     case "capturing": {
-      if (accCtx && acc) drawSkeleton(accCtx, ACC_W, ACC_H, ACC_W / cssWidth);
+      if (accCtx) drawSkeleton(accCtx, ACC_W, ACC_H, ACC_W / cssWidth);
+      addVideoFrames(frame);
       frame++;
       blit();
       scope.postMessage({
@@ -193,14 +222,12 @@ function tick() {
 function beginCapture(now: number) {
   if (!config) return;
   // fps y time quedan fijos durante toda la captura.
-  const fps = Math.max(1, config.fps);
-  interval = 1000 / fps;
-  total = Math.max(1, Math.round(fps * config.time));
+  captureFps = Math.max(1, config.fps);
+  interval = 1000 / captureFps;
+  total = Math.max(1, Math.round(captureFps * config.time));
   frame = 0;
   captureStart = now;
 
-  acc = new OffscreenCanvas(ACC_W, ACC_H);
-  accCtx = acc.getContext("2d");
   if (accCtx) {
     accCtx.fillStyle = config.background;
     accCtx.fillRect(0, 0, ACC_W, ACC_H);
@@ -213,6 +240,102 @@ function finishCapture() {
   acc?.convertToBlob({ type: "image/png" }).then((blob) => {
     if (phase === "done") scope.postMessage({ type: "png", blob });
   });
+  void finalizeVideo(session);
+}
+
+// ---- Video MP4 ------------------------------------------------------------
+
+async function discardVideo() {
+  const output = videoOutput;
+  videoOutput = videoSource = videoTarget = null;
+  videoPending = [];
+  videoFailed = false;
+  try {
+    await output?.cancel();
+  } catch {
+    // Ya cancelado o nunca iniciado.
+  }
+}
+
+// Crea el archivo MP4 y arranca el codificador. Si H.264 no está disponible,
+// no hay video y solo se ofrece el PNG.
+async function prepareVideo(id: number) {
+  await discardVideo();
+  if (!acc) return;
+  try {
+    const codec = await getFirstEncodableVideoCodec(["avc"], {
+      width: ACC_W,
+      height: ACC_H,
+      quality: QUALITY_HIGH,
+    });
+    if (!codec || id !== session) return;
+
+    const target = new BufferTarget();
+    const output = new Output({
+      format: new Mp4OutputFormat({ fastStart: "in-memory" }),
+      target,
+    });
+    const source = new CanvasSource(acc, { codec, quality: QUALITY_HIGH });
+    output.addVideoTrack(source, { frameRate: VIDEO_FPS });
+    await output.start();
+
+    if (id !== session) {
+      await output.cancel();
+      return;
+    }
+    videoOutput = output;
+    videoSource = source;
+    videoTarget = target;
+  } catch {
+    videoOutput = videoSource = videoTarget = null;
+  }
+}
+
+// Añade al video los fotogramas de 1/VIDEO_FPS s que cubre el fotograma
+// capturado `i`. add() copia el canvas en el momento de la llamada, por eso
+// se invoca justo después de estampar.
+function addVideoFrames(i: number) {
+  if (!videoSource) return;
+  const from = Math.ceil((i * VIDEO_FPS) / captureFps);
+  const to = Math.ceil(((i + 1) * VIDEO_FPS) / captureFps);
+  for (let j = from; j < to; j++) {
+    videoPending.push(
+      videoSource.add(j / VIDEO_FPS, 1 / VIDEO_FPS).catch(() => {
+        videoFailed = true;
+      }),
+    );
+  }
+}
+
+async function finalizeVideo(id: number) {
+  const output = videoOutput;
+  const source = videoSource;
+  const target = videoTarget;
+  if (!output || !source || !target) {
+    scope.postMessage({ type: "video", blob: null });
+    return;
+  }
+  try {
+    // Mantiene la composición final VIDEO_HOLD_S segundos.
+    const start = Math.ceil((total * VIDEO_FPS) / captureFps);
+    for (let j = start; j < start + VIDEO_HOLD_S * VIDEO_FPS; j++) {
+      await source.add(j / VIDEO_FPS, 1 / VIDEO_FPS);
+    }
+    await Promise.all(videoPending);
+    if (videoFailed) throw new Error("encode failed");
+    await output.finalize();
+    if (id !== session || !target.buffer) return;
+    scope.postMessage({
+      type: "video",
+      blob: new Blob([target.buffer], { type: "video/mp4" }),
+    });
+  } catch {
+    if (id === session) scope.postMessage({ type: "video", blob: null });
+  } finally {
+    if (id === session) videoOutput = videoSource = videoTarget = null;
+    videoPending = [];
+    videoFailed = false;
+  }
 }
 
 // Copia la composición al canvas visible, escalada.
