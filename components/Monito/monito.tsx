@@ -43,7 +43,7 @@ export const Monito = () => {
     <svg viewBox="0 0 346.78 893.37">
       {
         (Object.keys(lines) as BodyPart[]).map((key)=>{
-          return <Line key={key} name={key} points={lines[key]} stroke={selection[key]} strokeWidth={selection.thickness}/>
+          return <Line key={key} name={key} points={lines[key]} stroke={selection[key]} strokeWidth={20}/>
         })
       }
       {circles.map((circle, i) => {

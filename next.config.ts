@@ -5,11 +5,11 @@ const nextConfig: NextConfig = {
   // Export estático: no es compatible con cacheComponents (PPR) ni con
   // partialPrefetching, que depende de él.
   output: "export",
-  //basePath: "/canon/v.3",
+basePath: "/canon/v.3",
   experimental: {
     agentFeedback: true,
   },
-  allowedDevOrigins: ['192.168.137.205'],
+  allowedDevOrigins: ['192.168.1.148'],
   turbopack: {
     rules: {
       // Only run Tailwind's loader on the global stylesheet. Applying it to

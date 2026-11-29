@@ -23,7 +23,7 @@ export const Slider = ({ name, min, max, value, onChange }: SliderProps) => {
 
   return (
     <div className={styles.slider}>
-      <label htmlFor={name}>{name}</label>
+      <label htmlFor={name}>{name} <span>({value})</span></label>
 
       <div className={styles["slider-control"]}>
         <input

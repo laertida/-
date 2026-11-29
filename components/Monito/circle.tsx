@@ -6,6 +6,6 @@ type CircleProps = {
   r?: number;
 };
 
-export const Circle = ({ x, y, r = 10 }: CircleProps) => {
+export const Circle = ({ x, y, r = 15 }: CircleProps) => {
   return <circle cx={x} cy={y} r={r} />;
 };

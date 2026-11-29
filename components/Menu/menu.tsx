@@ -114,7 +114,7 @@ export const Menu = ({ swapped }: MenuProps) => {
         <div className={styles.sliders}>
           <Background />
           <Slider
-            name="FPS"
+            name="CUADROS POR SEGUNDO"
             min={1}
             max={24}
             value={selection.fps}
@@ -130,11 +130,11 @@ export const Menu = ({ swapped }: MenuProps) => {
           <Slider
             name="GROSOR DE LÍNEA"
             min={10}
-            max={50}
+            max={150}
             value={selection.thickness}
             onChange={setField("thickness")}
           />
-          <button onClick={() => setRunning(true)}>CORRER</button>
+          <button onClick={() => setRunning(true)}>ACCIÓN</button>
         </div>
         
       </div>

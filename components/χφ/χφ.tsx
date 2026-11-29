@@ -13,7 +13,7 @@ import styles from "./χφ.module.css";
 const toRenderConfig = (s: SelectionType): RenderConfig => ({
   fps: s.fps,
   time: s.time,
-  thickness: s.thickness * 0.8,
+  thickness: s.thickness * 0.3,
   background: s.background,
   colors: {
     eyes: s.eyes,
@@ -35,8 +35,8 @@ const toRenderConfig = (s: SelectionType): RenderConfig => ({
 const wsUrl = () =>
   process.env.NEXT_PUBLIC_POSE_WS_URL ??
   `ws://${window.location.hostname}:8080`;
-
-const fileName = (ext: "png" | "mp4") => `chronofotografia-${Date.now()}.${ext}`;
+const dateString = new Date();
+const fileName = (ext: "png" | "mp4") => `canon-v3-${dateString.toISOString().split('T')[0]}.${ext}`;
 
 const download = (blob: Blob, ext: "png" | "mp4") => {
   const url = URL.createObjectURL(blob);
@@ -55,7 +55,7 @@ const shareFile = async (blob: Blob, ext: "png" | "mp4") => {
     return;
   }
   try {
-    await navigator.share({ files: [file], title: "Chronofotografía" });
+    await navigator.share({ files: [file], title: `canon-v3-${dateString.toISOString().split('T')[0]}` });
   } catch (e) {
     // AbortError: el usuario cerró el menú. Otro error: se descarga.
     if (!(e instanceof DOMException && e.name === "AbortError")) {
@@ -187,22 +187,22 @@ export const χφ = () => {
       )}
       {phase === "done" && png && (
         <div className={styles.actions}>
-          <button className={styles.btn} onClick={() => download(png, "png")}>
-            GUARDAR PNG
-          </button>
-          {video && (
-            <button className={styles.btn} onClick={() => download(video, "mp4")}>
-              GUARDAR MP4
-            </button>
-          )}
+          {/* <button className={styles.btn} onClick={() => download(png, "png")}> */}
+          {/*   GUARDAR IMAGEN */}
+          {/* </button> */}
+          {/* {video && ( */}
+          {/*   <button className={styles.btn} onClick={() => download(video, "mp4")}> */}
+          {/*     GUARDAR VIDEO */}
+          {/*   </button> */}
+          {/* )} */}
           {canShare && (
             <button className={styles.btn} onClick={() => shareFile(png, "png")}>
-              COMPARTIR PNG
+              COMPARTIR IMAGEN
             </button>
           )}
           {canShare && video && (
             <button className={styles.btn} onClick={() => shareFile(video, "mp4")}>
-              COMPARTIR MP4
+              COMPARTIR VIDEO
             </button>
           )}
           {video === undefined && (

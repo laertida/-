@@ -190,7 +190,10 @@ function tick() {
       break;
     }
     case "capturing": {
-      if (accCtx) drawSkeleton(accCtx, ACC_W, ACC_H, ACC_W / cssWidth);
+      if (accCtx) {
+        drawSkeleton(accCtx, ACC_W, ACC_H, ACC_W / cssWidth);
+        drawWaterMark(accCtx, ACC_W, ACC_W / cssWidth);
+      }
       addVideoFrames(frame);
       frame++;
       blit();
@@ -349,16 +352,14 @@ function blit() {
 function drawLive() {
   if (!canvas || !g || !config) return;
   const { width, height } = canvas;
-
-  g.fillStyle = config.background;
-  g.fillRect(0, 0, width, height);
-
+  drawBackground(g, width, height);
+  drawWaterMark(g, width, dpr);
   if (!hasFreshPeople()) {
     g.fillStyle = "#808080";
     g.font = `${14 * dpr}px sans-serif`;
     g.textAlign = "center";
     g.textBaseline = "middle";
-    g.fillText("Esperando datos...", width / 2, height / 2);
+    g.fillText("Esperando datos...", width / 2, height / 2);    
     return;
   }
   drawSkeleton(g, width, height, dpr);
@@ -375,6 +376,7 @@ function drawCountdown(n: number) {
   g.fillStyle = "white";
   g.strokeText(String(n), canvas.width / 2, canvas.height / 2);
   g.fillText(String(n), canvas.width / 2, canvas.height / 2);
+
 }
 
 function hasFreshPeople() {
@@ -385,11 +387,10 @@ function hasFreshPeople() {
 // la composición), para que el grosor se vea igual en ambos.
 function drawSkeleton(ctx: Ctx2D, width: number, height: number, pxPerCss: number) {
   if (!config || !hasFreshPeople()) return;
-
   ctx.lineWidth = config.thickness * pxPerCss;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-
+      
   for (const person of people) {
     for (const [part, from, to] of SEGMENTS) {
       const a = person[from];
@@ -402,4 +403,20 @@ function drawSkeleton(ctx: Ctx2D, width: number, height: number, pxPerCss: numbe
       ctx.stroke();
     }
   }
+}
+
+function drawBackground(ctx: Ctx2D, width: number, height: number) {
+  if (!config) return;
+  ctx.fillStyle = config.background;
+  ctx.fillRect(0, 0, width, height);
+}
+
+// pxPerCss: igual que en drawSkeleton (dpr en vivo; ACC_W/ancho CSS en la composición).
+function drawWaterMark(ctx: Ctx2D, width: number, pxPerCss: number) {
+  ctx.fillStyle = "#808080";
+  ctx.font = `${10 * pxPerCss}px sans-serif`;
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  ctx.fillText("canon v.3 / NEOCRXFT", width - 5 * pxPerCss, 10 * pxPerCss);
+  ctx.fillText("@mahg_mx", width - 7 * pxPerCss, 22 * pxPerCss);
 }

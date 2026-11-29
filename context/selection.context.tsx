@@ -47,12 +47,12 @@ export type SelectionContextType={
 }
 
 export const defaultSelection: SelectionType = {
-  fps: 10,
+  fps: 12,
   time: 10,
   selected: "trunk",
   thickness: 10,
   running: false,
-  background: "#333333",
+  background: "#CCCCCC",
   eyes: "black",
   trunk: "black",
   rightBicep: "black",

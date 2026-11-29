@@ -10,6 +10,10 @@
   font-weight: 500;
 }
 
+.slider span {
+  color: #00000050;
+}
+
 /* Contenedor relativo de 1.5rem de alto (igual al diámetro del círculo) */
 .slider-control {
   position: relative;
