@@ -13,7 +13,7 @@ import styles from "./χφ.module.css";
 const toRenderConfig = (s: SelectionType): RenderConfig => ({
   fps: s.fps,
   time: s.time,
-  thickness: s.thickness,
+  thickness: s.thickness * 0.8,
   background: s.background,
   colors: {
     eyes: s.eyes,

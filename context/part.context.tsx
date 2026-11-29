@@ -5,3 +5,9 @@ import {
   type ReactNode,
   type SetStateAction
 } from "react";
+
+
+export type Part = {
+  
+
+}
