@@ -134,12 +134,12 @@ export const Menu = ({ swapped }: MenuProps) => {
             value={selection.thickness}
             onChange={setField("thickness")}
           />
-          <button onClick={() => setRunning(true)}>ACCIÓN</button>
         </div>
         
       </div>
       <div className={styles.canvas} ref={canvasRef}>
         <χφ />
+        <button onClick={() => setRunning(true)}>ACCIÓN</button>
       </div>
       {running && (
         <button className={styles.exit} onClick={() => setRunning(false)}>

@@ -38,6 +38,9 @@
   position: sticky;
   top: 0.5rem;
   align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 /*
