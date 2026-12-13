@@ -81,6 +81,9 @@ let frame = 0;
 let total = 0;
 let captureFps = 10; // fps congelado al empezar la captura
 let interval = 100;
+// Trazos de la captura en coordenadas de la composición, para generar el SVG.
+let svgLines: string[] = [];
+let captureEpoch = 0; // Date.now() (ms Unix) al empezar la captura
 let loopTimer: ReturnType<typeof setTimeout> | undefined;
 
 // Video. `session` invalida trabajos asíncronos de capturas canceladas.
@@ -120,6 +123,7 @@ scope.onmessage = (event) => {
       break;
     case "cancel":
       session++;
+      svgLines = [];
       void discardVideo();
       setPhase("idle");
       wake();
@@ -192,6 +196,7 @@ function tick() {
     case "capturing": {
       if (accCtx) {
         drawSkeleton(accCtx, ACC_W, ACC_H, ACC_W / cssWidth);
+        recordSkeleton(ACC_W, ACC_H);
         drawWaterMark(accCtx, ACC_W, ACC_W / cssWidth);
       }
       addVideoFrames(frame);
@@ -230,6 +235,8 @@ function beginCapture(now: number) {
   total = Math.max(1, Math.round(captureFps * config.time));
   frame = 0;
   captureStart = now;
+  svgLines = [];
+  captureEpoch = Date.now();
 
   if (accCtx) {
     accCtx.fillStyle = config.background;
@@ -243,6 +250,8 @@ function finishCapture() {
   acc?.convertToBlob({ type: "image/png" }).then((blob) => {
     if (phase === "done") scope.postMessage({ type: "png", blob });
   });
+  const svg = buildSvg();
+  if (svg) scope.postMessage({ type: "svg", blob: svg });
   void finalizeVideo(session);
 }
 
@@ -403,6 +412,55 @@ function drawSkeleton(ctx: Ctx2D, width: number, height: number, pxPerCss: numbe
       ctx.stroke();
     }
   }
+}
+
+const esc = (v: string) =>
+  v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+const n = (v: number) => Math.round(v * 10) / 10;
+
+// Guarda los trazos de este fotograma, los mismos que drawSkeleton dibuja en la
+// composición. Todo lo del fotograma va en un <g data-t="..."> con el instante
+// (ms Unix) en que se añadió; cada cuerpo es un <g data-person> dentro de él,
+// así todas las líneas de un cuerpo comparten el mismo timestamp.
+function recordSkeleton(width: number, height: number) {
+  if (!config || !hasFreshPeople()) return;
+  const bodies: string[] = [];
+  people.forEach((person, index) => {
+    const lines: string[] = [];
+    for (const [part, from, to] of SEGMENTS) {
+      const a = person[from];
+      const b = person[to];
+      if (!a || !b) continue;
+      lines.push(
+        `<line x1="${n(a.x * width)}" y1="${n(a.y * height)}" x2="${n(b.x * width)}" y2="${n(b.y * height)}" stroke="${esc(config!.colors[part])}"/>`,
+      );
+    }
+    if (lines.length) bodies.push(`<g data-person="${index}">`, ...lines, `</g>`);
+  });
+  if (!bodies.length) return;
+  svgLines.push(`<g data-t="${Date.now()}" data-frame="${frame}">`, ...bodies, `</g>`);
+}
+
+// SVG de la composición final: fondo, trazos en orden y marca de agua.
+// Es texto generado aquí (sin scripts ni contenido externo).
+function buildSvg(): Blob | null {
+  if (!config) return null;
+  const k = ACC_W / cssWidth;
+  const mark = (text: string, y: number) =>
+    `<text x="${n(ACC_W - 30 * k)}" y="${n(y * k)}" text-anchor="end" dominant-baseline="central" fill="#808080" font-family="sans-serif" font-size="${n(10 * k)}">${esc(text)}</text>`;
+  const svg = [
+    // data-t (en los <g>) y data-start/end: milisegundos Unix. Para reproducir:
+    // mostrar cada <g data-t> en (data-t - data-start) ms.
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ACC_W} ${ACC_H}" width="${ACC_W}" height="${ACC_H}" data-start="${captureEpoch}" data-end="${Date.now()}" data-fps="${captureFps}" data-time-unit="ms">`,
+    `<rect width="${ACC_W}" height="${ACC_H}" fill="${esc(config.background)}"/>`,
+    `<g stroke-width="${n(config.thickness * k)}" stroke-linecap="round" stroke-linejoin="round" fill="none">`,
+    ...svgLines,
+    `</g>`,
+    mark("canon v.3 / NEOCRXFT", 40),
+    mark("@mahg_mx", 70),
+    `</svg>`,
+  ].join("\n");
+  return new Blob([svg], { type: "image/svg+xml" });
 }
 
 function drawBackground(ctx: Ctx2D, width: number, height: number) {

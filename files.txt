@@ -1,2 +1,3 @@
-./out/404.html
+./out/player.html
 ./out/_not-found.html
+./out/404.html

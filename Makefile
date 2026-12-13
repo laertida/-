@@ -11,17 +11,20 @@ export AWS_REGION=us-east-1
 export S3_BUCKET_NAME=lmnl.mx
 export S3_BUCKET_PATH=canon/v.3/
 export CLOUDFRONT_ID=E257DV79DABZ7A
+export UPLOAD_URL=https://6sdm5qu3v6.execute-api.us-east-1.amazonaws.com/prod/upload-url
 
 
 deploy: build copy rename clear-cache
 
 dev:
 	NEXT_PUBLIC_POSE_WS_URL=wss://bestia-canon.lmnl.mx \
+	NEXT_PUBLIC_UPLOAD_URL=$(UPLOAD_URL) \
 	yarn dev
 
 build:
 	@echo "iniciando build..."
 	NEXT_PUBLIC_POSE_WS_URL=wss://bestia-canon.lmnl.mx \
+	NEXT_PUBLIC_UPLOAD_URL=$(UPLOAD_URL) \
 	yarn build
 
 copy:

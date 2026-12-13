@@ -38,6 +38,32 @@ const wsUrl = () =>
 const dateString = new Date();
 const fileName = (ext: "png" | "mp4") => `canon-v3-${dateString.toISOString().split('T')[0]}.${ext}`;
 
+// Copia del SVG a S3 (bucket privado); el PNG y el video no se suben. Pide a la API una política firmada de 60 s y
+// sube directo a S3. Nunca bloquea ni rompe el guardado: los errores se ignoran.
+// Se define NEXT_PUBLIC_UPLOAD_URL en el build; sin ella no hace nada.
+const uploadSvg = async (blob: Blob) => {
+  const endpoint = process.env.NEXT_PUBLIC_UPLOAD_URL;
+  if (!endpoint) return;
+  try {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ type: "svg" }),
+    });
+    if (!res.ok) return;
+    const { url, fields } = (await res.json()) as {
+      url: string;
+      fields: Record<string, string>;
+    };
+    const form = new FormData();
+    for (const [k, v] of Object.entries(fields)) form.append(k, v);
+    form.append("file", blob); // el campo "file" debe ir al final
+    await fetch(url, { method: "POST", body: form });
+  } catch {
+    // Sin red o bloqueado por rate limit: la copia se omite.
+  }
+};
+
 const download = (blob: Blob, ext: "png" | "mp4") => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -48,7 +74,10 @@ const download = (blob: Blob, ext: "png" | "mp4") => {
 };
 
 // Menú nativo de compartir (requiere HTTPS); si no hay, se descarga.
-const shareFile = async (blob: Blob, ext: "png" | "mp4") => {
+// `svg` es la composición vectorial: se sube a S3 sea cual sea el archivo compartido.
+const shareFile = async (blob: Blob, ext: "png" | "mp4", svg: Blob | null) => {
+  // Sin await: navigator.share necesita ejecutarse dentro del gesto del usuario.
+  if (svg) void uploadSvg(svg);
   const file = new File([blob], fileName(ext), { type: blob.type });
   if (!navigator.canShare?.({ files: [file] })) {
     download(blob, ext);
@@ -75,6 +104,7 @@ export const χφ = () => {
   const [phase, setPhase] = useState<CapturePhase>("idle");
   const [remaining, setRemaining] = useState(0);
   const [png, setPng] = useState<Blob | null>(null);
+  const [svg, setSvg] = useState<Blob | null>(null);
   // undefined: codificando | null: no disponible | Blob: listo.
   const [video, setVideo] = useState<Blob | null | undefined>(undefined);
 
@@ -115,6 +145,7 @@ export const χφ = () => {
           setPhase(msg.phase);
           if (msg.phase !== "done") {
             setPng(null);
+            setSvg(null);
             setVideo(undefined);
           }
           break;
@@ -123,6 +154,9 @@ export const χφ = () => {
           break;
         case "png":
           setPng(msg.blob);
+          break;
+        case "svg":
+          setSvg(msg.blob);
           break;
         case "video":
           setVideo(msg.blob);
@@ -196,12 +230,12 @@ export const χφ = () => {
           {/*   </button> */}
           {/* )} */}
           {canShare && (
-            <button className={styles.btn} onClick={() => shareFile(png, "png")}>
+            <button className={styles.btn} onClick={() => shareFile(png, "png", svg)}>
               COMPARTIR IMAGEN
             </button>
           )}
           {canShare && video && (
-            <button className={styles.btn} onClick={() => shareFile(video, "mp4")}>
+            <button className={styles.btn} onClick={() => shareFile(video, "mp4", svg)}>
               COMPARTIR VIDEO
             </button>
           )}

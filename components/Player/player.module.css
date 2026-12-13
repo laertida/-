@@ -1,0 +1,72 @@
+.player {
+  min-height: 100vh;
+  padding: 1.5rem 1rem;
+  background: #111;
+  color: #eee;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.player h1 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.drop {
+  width: min(100%, 40rem);
+  padding: 1.25rem;
+  text-align: center;
+  border: 1px dashed #666;
+  cursor: pointer;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.drop input {
+  display: none;
+}
+
+.dragging {
+  border-color: #fff;
+  background: #1c1c1c;
+}
+
+.error {
+  margin: 0;
+  color: #ff8a80;
+  font-size: 0.875rem;
+}
+
+/* Misma regla que la caja de captura: 16:9, sin pasar de la altura de la ventana. */
+.canvas {
+  aspect-ratio: 16 / 9;
+  width: min(100%, calc(80vh * 16 / 9));
+  height: auto;
+  background: black;
+}
+
+.controls {
+  width: min(100%, calc(80vh * 16 / 9));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+.controls input[type="range"] {
+  flex: 1 1 12rem;
+}
+
+.controls button,
+.controls select {
+  padding: 0.35rem 0.75rem;
+  background: #222;
+  color: inherit;
+  border: 1px solid #666;
+  font: inherit;
+  cursor: pointer;
+}
