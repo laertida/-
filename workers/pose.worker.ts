@@ -195,13 +195,21 @@ function tick() {
     }
     case "capturing": {
       if (accCtx) {
+        // El cuadro de detección sólo se estampa en el último fotograma.
+        const last = frame === total - 1;
         drawSkeleton(accCtx, ACC_W, ACC_H, ACC_W / cssWidth);
-        recordSkeleton(ACC_W, ACC_H);
+        if (last) drawBoxes(accCtx, ACC_W, ACC_H, ACC_W / cssWidth);
+        recordSkeleton(ACC_W, ACC_H, last);
         drawWaterMark(accCtx, ACC_W, ACC_W / cssWidth);
       }
       addVideoFrames(frame);
       frame++;
       blit();
+      // Vista previa: el cuadro se ve en cada fotograma pero no se estampa en
+      // la composición (sólo en el último, que ya lo trae y no necesita esto).
+      if (frame < total && canvas && g) {
+        drawBoxes(g, canvas.width, canvas.height, dpr);
+      }
       scope.postMessage({
         type: "progress",
         remaining: ((total - frame) * interval) / 1000,
@@ -372,6 +380,7 @@ function drawLive() {
     return;
   }
   drawSkeleton(g, width, height, dpr);
+  drawBoxes(g, width, height, dpr);
 }
 
 function drawCountdown(n: number) {
@@ -418,11 +427,63 @@ const esc = (v: string) =>
   v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 const n = (v: number) => Math.round(v * 10) / 10;
 
+const BOX_COLOR = "black";
+
+// Cuadro de detección de una persona y su etiqueta con el % de certeza, en
+// píxeles del canvas. `box` trae 4 esquinas normalizadas; se usa su envolvente.
+function personBox(person: Person, width: number, height: number, pxPerCss: number) {
+  const pts = Array.isArray(person.box) ? person.box : [];
+  const xs = pts.map((p) => p.x).filter(Number.isFinite);
+  const ys = pts.map((p) => p.y).filter(Number.isFinite);
+  if (xs.length === 0 || ys.length === 0) return null;
+  const x = Math.min(...xs) * width;
+  const y = Math.min(...ys) * height;
+  const w = Math.max(...xs) * width - x;
+  const h = Math.max(...ys) * height - y;
+  const size = 12 * pxPerCss;
+  const pct = Number.isFinite(person.confidence)
+    ? `${Math.round(person.confidence * 100)}%`
+    : "";
+  // La etiqueta va sobre el cuadro; si no cabe arriba, dentro.
+  const above = y - 4 * pxPerCss >= size;
+  return {
+    x,
+    y,
+    w,
+    h,
+    size,
+    label: pct,
+    lx: x,
+    ly: above ? y - 4 * pxPerCss : y + size + 2 * pxPerCss,
+    lineWidth: 1.5 * pxPerCss,
+  };
+}
+
+function drawBoxes(ctx: Ctx2D, width: number, height: number, pxPerCss: number) {
+  if (!hasFreshPeople()) return;
+  for (const person of people) {
+    const b = personBox(person, width, height, pxPerCss);
+    if (!b) continue;
+    ctx.strokeStyle = BOX_COLOR;
+    ctx.lineWidth = b.lineWidth;
+    ctx.lineJoin = "miter";
+    ctx.strokeRect(b.x, b.y, b.w, b.h);
+    if (b.label) {
+      ctx.fillStyle = BOX_COLOR;
+      ctx.font = `${b.size}px sans-serif`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText(b.label, b.lx, b.ly);
+    }
+  }
+}
+
 // Guarda los trazos de este fotograma, los mismos que drawSkeleton dibuja en la
 // composición. Todo lo del fotograma va en un <g data-t="..."> con el instante
 // (ms Unix) en que se añadió; cada cuerpo es un <g data-person> dentro de él,
-// así todas las líneas de un cuerpo comparten el mismo timestamp.
-function recordSkeleton(width: number, height: number) {
+// así todas las líneas de un cuerpo comparten el mismo timestamp. En el último
+// fotograma cada cuerpo incluye además su <rect class="box"> y el % de certeza.
+function recordSkeleton(width: number, height: number, withBoxes: boolean) {
   if (!config || !hasFreshPeople()) return;
   const bodies: string[] = [];
   people.forEach((person, index) => {
@@ -434,6 +495,19 @@ function recordSkeleton(width: number, height: number) {
       lines.push(
         `<line x1="${n(a.x * width)}" y1="${n(a.y * height)}" x2="${n(b.x * width)}" y2="${n(b.y * height)}" stroke="${esc(config!.colors[part])}"/>`,
       );
+    }
+    if (withBoxes) {
+      const b = personBox(person, width, height, width / cssWidth);
+      if (b) {
+        lines.push(
+          `<rect class="box" x="${n(b.x)}" y="${n(b.y)}" width="${n(b.w)}" height="${n(b.h)}" fill="none" stroke="${BOX_COLOR}" stroke-width="${n(b.lineWidth)}"/>`,
+        );
+        if (b.label) {
+          lines.push(
+            `<text class="box-label" x="${n(b.lx)}" y="${n(b.ly)}" fill="${BOX_COLOR}" stroke="none" font-family="sans-serif" font-size="${n(b.size)}">${esc(b.label)}</text>`,
+          );
+        }
+      }
     }
     if (lines.length) bodies.push(`<g data-person="${index}">`, ...lines, `</g>`);
   });

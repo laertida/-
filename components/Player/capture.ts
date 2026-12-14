@@ -3,7 +3,14 @@
 // scripts) y sólo se extraen números y colores. Nunca se inserta en la página.
 
 export type Line = { x1: number; y1: number; x2: number; y2: number; stroke: string };
-export type CaptureFrame = { at: number; lines: Line[] }; // at: ms desde el inicio
+export type Box = {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  stroke: string;
+  lineWidth: number;
+};
 export type CaptureText = {
   text: string;
   x: number;
@@ -11,6 +18,14 @@ export type CaptureText = {
   size: number;
   fill: string;
   anchor: CanvasTextAlign;
+  baseline: CanvasTextBaseline;
+};
+// at: ms desde el inicio. boxes/labels: cuadro de detección (sólo en el último).
+export type CaptureFrame = {
+  at: number;
+  lines: Line[];
+  boxes: Box[];
+  labels: CaptureText[];
 };
 export type Capture = {
   width: number;
@@ -28,6 +43,20 @@ const MAX_SIDE = 8192;
 const num = (v: string | null, fallback = NaN) => {
   const n = v === null ? NaN : Number(v);
   return Number.isFinite(n) ? n : fallback;
+};
+
+const readText = (t: Element): CaptureText => {
+  const anchor = t.getAttribute("text-anchor");
+  return {
+    text: t.textContent ?? "",
+    x: num(t.getAttribute("x"), 0),
+    y: num(t.getAttribute("y"), 0),
+    size: num(t.getAttribute("font-size"), 10),
+    fill: t.getAttribute("fill") ?? "#808080",
+    anchor: anchor === "end" ? "right" : anchor === "middle" ? "center" : "left",
+    baseline:
+      t.getAttribute("dominant-baseline") === "central" ? "middle" : "alphabetic",
+  };
 };
 
 export function parseCapture(source: string): Capture {
@@ -58,6 +87,15 @@ export function parseCapture(source: string): Capture {
         y2: num(l.getAttribute("y2")),
         stroke: l.getAttribute("stroke") ?? "white",
       })),
+      boxes: Array.from(g.querySelectorAll("rect.box")).map((r) => ({
+        x: num(r.getAttribute("x")),
+        y: num(r.getAttribute("y")),
+        w: num(r.getAttribute("width")),
+        h: num(r.getAttribute("height")),
+        stroke: r.getAttribute("stroke") ?? "#00e676",
+        lineWidth: num(r.getAttribute("stroke-width"), 1.5),
+      })),
+      labels: Array.from(g.querySelectorAll("text.box-label")).map(readText),
     }))
     .filter((f) => Number.isFinite(f.t))
     .sort((a, b) => a.t - b.t);
@@ -72,6 +110,14 @@ export function parseCapture(source: string): Capture {
   const fps = Math.max(1, num(svg.getAttribute("data-fps"), 10));
   const frames = raw.map((f) => ({
     at: Math.max(0, f.t - start),
+    boxes: f.boxes.filter(
+      (b) =>
+        Number.isFinite(b.x) &&
+        Number.isFinite(b.y) &&
+        Number.isFinite(b.w) &&
+        Number.isFinite(b.h),
+    ),
+    labels: f.labels,
     lines: f.lines.filter(
       (l) =>
         Number.isFinite(l.x1) &&
@@ -81,17 +127,11 @@ export function parseCapture(source: string): Capture {
     ),
   }));
 
-  const texts: CaptureText[] = Array.from(svg.querySelectorAll("text")).map((t) => {
-    const anchor = t.getAttribute("text-anchor");
-    return {
-      text: t.textContent ?? "",
-      x: num(t.getAttribute("x"), 0),
-      y: num(t.getAttribute("y"), 0),
-      size: num(t.getAttribute("font-size"), 10),
-      fill: t.getAttribute("fill") ?? "#808080",
-      anchor: anchor === "end" ? "right" : anchor === "middle" ? "center" : "left",
-    };
-  });
+  // Sólo la marca de agua (hijos directos de <svg>); las etiquetas de los
+  // cuadros se leen dentro de cada fotograma.
+  const texts = Array.from(svg.children)
+    .filter((el) => el.localName === "text")
+    .map(readText);
 
   const strokeGroup = svg.querySelector("g[stroke-width]");
   return {
@@ -103,6 +143,14 @@ export function parseCapture(source: string): Capture {
     texts,
     duration: frames[frames.length - 1].at + 1000 / fps,
   };
+}
+
+function drawText(ctx: CanvasRenderingContext2D, t: CaptureText) {
+  ctx.fillStyle = t.fill;
+  ctx.font = `${t.size}px sans-serif`;
+  ctx.textAlign = t.anchor;
+  ctx.textBaseline = t.baseline;
+  ctx.fillText(t.text, t.x, t.y);
 }
 
 // Dibuja la composición tal como se veía en el instante `time` (ms): fondo,
@@ -127,13 +175,17 @@ export function drawCapture(
       ctx.lineTo(l.x2, l.y2);
       ctx.stroke();
     }
+    // El cuadro de detección aparece con el último fotograma y se queda.
+    for (const b of frame.boxes) {
+      ctx.save();
+      ctx.strokeStyle = b.stroke;
+      ctx.lineWidth = b.lineWidth;
+      ctx.lineJoin = "miter";
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
+      ctx.restore();
+    }
+    for (const t of frame.labels) drawText(ctx, t);
   }
 
-  for (const t of capture.texts) {
-    ctx.fillStyle = t.fill;
-    ctx.font = `${t.size}px sans-serif`;
-    ctx.textAlign = t.anchor;
-    ctx.textBaseline = "middle";
-    ctx.fillText(t.text, t.x, t.y);
-  }
+  for (const t of capture.texts) drawText(ctx, t);
 }
