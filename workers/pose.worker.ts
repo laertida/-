@@ -441,13 +441,11 @@ function recordSkeleton(width: number, height: number) {
   svgLines.push(`<g data-t="${Date.now()}" data-frame="${frame}">`, ...bodies, `</g>`);
 }
 
-// SVG de la composición final: fondo, trazos en orden y marca de agua.
+// SVG de la composición final: fondo y trazos en orden (sin marca de agua).
 // Es texto generado aquí (sin scripts ni contenido externo).
 function buildSvg(): Blob | null {
   if (!config) return null;
   const k = ACC_W / cssWidth;
-  const mark = (text: string, y: number) =>
-    `<text x="${n(ACC_W - 30 * k)}" y="${n(y * k)}" text-anchor="end" dominant-baseline="central" fill="#808080" font-family="sans-serif" font-size="${n(10 * k)}">${esc(text)}</text>`;
   const svg = [
     // data-t (en los <g>) y data-start/end: milisegundos Unix. Para reproducir:
     // mostrar cada <g data-t> en (data-t - data-start) ms.
@@ -456,8 +454,6 @@ function buildSvg(): Blob | null {
     `<g stroke-width="${n(config.thickness * k)}" stroke-linecap="round" stroke-linejoin="round" fill="none">`,
     ...svgLines,
     `</g>`,
-    mark("canon v.3 / NEOCRXFT", 40),
-    mark("@mahg_mx", 70),
     `</svg>`,
   ].join("\n");
   return new Blob([svg], { type: "image/svg+xml" });

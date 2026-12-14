@@ -31,7 +31,7 @@ variable "profile" {
 # Quita localhost cuando termines de probar.
 variable "allowed_origins" {
   type    = list(string)
-  default = ["https://lmnl.mx"]
+  default = ["https://lmnl.mx", "http://localhost:3000"]
 }
 
 variable "max_svg_bytes" {
