@@ -139,7 +139,7 @@ export const Menu = ({ swapped }: MenuProps) => {
       </div>
       <div className={styles.canvas} ref={canvasRef}>
         <χφ />
-        <button onClick={() => setRunning(true)}>ACCIÓN</button>
+        {!running && <button onClick={() => setRunning(true)}>ACCIÓN</button>}
       </div>
       {running && (
         <button className={styles.exit} onClick={() => setRunning(false)}>
