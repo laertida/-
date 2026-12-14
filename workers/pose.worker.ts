@@ -83,6 +83,9 @@ let captureFps = 10; // fps congelado al empezar la captura
 let interval = 100;
 // Trazos de la captura en coordenadas de la composición, para generar el SVG.
 let svgLines: string[] = [];
+// Última detección válida vista durante la captura: el cuadro final se dibuja
+// con ella aunque en el último fotograma no hayan llegado datos frescos.
+let lastSeen: Person[] = [];
 let captureEpoch = 0; // Date.now() (ms Unix) al empezar la captura
 let loopTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -197,9 +200,10 @@ function tick() {
       if (accCtx) {
         // El cuadro de detección sólo se estampa en el último fotograma.
         const last = frame === total - 1;
+        if (hasFreshPeople()) lastSeen = people;
         drawSkeleton(accCtx, ACC_W, ACC_H, ACC_W / cssWidth);
-        if (last) drawBoxes(accCtx, ACC_W, ACC_H, ACC_W / cssWidth);
-        recordSkeleton(ACC_W, ACC_H, last);
+        if (last) drawBoxes(accCtx, ACC_W, ACC_H, ACC_W / cssWidth, lastSeen);
+        recordSkeleton(ACC_W, ACC_H, last ? lastSeen : null);
         drawWaterMark(accCtx, ACC_W, ACC_W / cssWidth);
       }
       addVideoFrames(frame);
@@ -244,6 +248,7 @@ function beginCapture(now: number) {
   frame = 0;
   captureStart = now;
   svgLines = [];
+  lastSeen = [];
   captureEpoch = Date.now();
 
   if (accCtx) {
@@ -459,9 +464,16 @@ function personBox(person: Person, width: number, height: number, pxPerCss: numb
   };
 }
 
-function drawBoxes(ctx: Ctx2D, width: number, height: number, pxPerCss: number) {
-  if (!hasFreshPeople()) return;
-  for (const person of people) {
+// Sin `list` dibuja la detección actual (si es fresca); con `list`, esa lista.
+function drawBoxes(
+  ctx: Ctx2D,
+  width: number,
+  height: number,
+  pxPerCss: number,
+  list?: Person[],
+) {
+  const source = list ?? (hasFreshPeople() ? people : []);
+  for (const person of source) {
     const b = personBox(person, width, height, pxPerCss);
     if (!b) continue;
     ctx.strokeStyle = BOX_COLOR;
@@ -482,35 +494,39 @@ function drawBoxes(ctx: Ctx2D, width: number, height: number, pxPerCss: number) 
 // composición. Todo lo del fotograma va en un <g data-t="..."> con el instante
 // (ms Unix) en que se añadió; cada cuerpo es un <g data-person> dentro de él,
 // así todas las líneas de un cuerpo comparten el mismo timestamp. En el último
-// fotograma cada cuerpo incluye además su <rect class="box"> y el % de certeza.
-function recordSkeleton(width: number, height: number, withBoxes: boolean) {
-  if (!config || !hasFreshPeople()) return;
+// fotograma cada cuerpo incluye además su <rect class="box"> y el % de certeza
+// (de la última detección válida, `boxesFrom`).
+function recordSkeleton(width: number, height: number, boxesFrom: Person[] | null) {
+  if (!config) return;
+  const skeletons = hasFreshPeople() ? people : [];
+  const boxed = boxesFrom ?? [];
   const bodies: string[] = [];
-  people.forEach((person, index) => {
+  for (let index = 0; index < Math.max(skeletons.length, boxed.length); index++) {
     const lines: string[] = [];
-    for (const [part, from, to] of SEGMENTS) {
-      const a = person[from];
-      const b = person[to];
-      if (!a || !b) continue;
-      lines.push(
-        `<line x1="${n(a.x * width)}" y1="${n(a.y * height)}" x2="${n(b.x * width)}" y2="${n(b.y * height)}" stroke="${esc(config!.colors[part])}"/>`,
-      );
-    }
-    if (withBoxes) {
-      const b = personBox(person, width, height, width / cssWidth);
-      if (b) {
+    const person = skeletons[index];
+    if (person) {
+      for (const [part, from, to] of SEGMENTS) {
+        const a = person[from];
+        const b = person[to];
+        if (!a || !b) continue;
         lines.push(
-          `<rect class="box" x="${n(b.x)}" y="${n(b.y)}" width="${n(b.w)}" height="${n(b.h)}" fill="none" stroke="${BOX_COLOR}" stroke-width="${n(b.lineWidth)}"/>`,
+          `<line x1="${n(a.x * width)}" y1="${n(a.y * height)}" x2="${n(b.x * width)}" y2="${n(b.y * height)}" stroke="${esc(config.colors[part])}"/>`,
         );
-        if (b.label) {
-          lines.push(
-            `<text class="box-label" x="${n(b.lx)}" y="${n(b.ly)}" fill="${BOX_COLOR}" stroke="none" font-family="sans-serif" font-size="${n(b.size)}">${esc(b.label)}</text>`,
-          );
-        }
+      }
+    }
+    const b = boxed[index] && personBox(boxed[index], width, height, width / cssWidth);
+    if (b) {
+      lines.push(
+        `<rect class="box" x="${n(b.x)}" y="${n(b.y)}" width="${n(b.w)}" height="${n(b.h)}" fill="none" stroke="${BOX_COLOR}" stroke-width="${n(b.lineWidth)}"/>`,
+      );
+      if (b.label) {
+        lines.push(
+          `<text class="box-label" x="${n(b.lx)}" y="${n(b.ly)}" fill="${BOX_COLOR}" stroke="none" font-family="sans-serif" font-size="${n(b.size)}">${esc(b.label)}</text>`,
+        );
       }
     }
     if (lines.length) bodies.push(`<g data-person="${index}">`, ...lines, `</g>`);
-  });
+  }
   if (!bodies.length) return;
   svgLines.push(`<g data-t="${Date.now()}" data-frame="${frame}">`, ...bodies, `</g>`);
 }
